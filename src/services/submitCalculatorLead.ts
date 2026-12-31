@@ -38,6 +38,8 @@ export async function submitCalculatorLead(lead: CalculatorLead): Promise<Calcul
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...lead, submissionId: id }),
+    // Verzendt verder als de bezoeker de pagina sluit of van app wisselt.
+    keepalive: true,
     signal: AbortSignal.timeout(25000),
   });
   const result: unknown = await response.json();

@@ -3,6 +3,7 @@ import { BatteryCharging, Car, Euro, Gauge, Home, Sun } from "lucide-react";
 
 import type { ServiceComponentProps } from "@/config/calculatorServices";
 import { PANEL_WP, REFERENCE_KWH_PRICE } from "@/config/solarConfig";
+import { useLeadDelivery } from "@/hooks/useLeadDelivery";
 import { useWizardState } from "@/hooks/useWizardState";
 import {
   accuracyFor,
@@ -31,9 +32,9 @@ import type {
   SituationTag,
   WaterHeatingType,
 } from "@/lib/solar/types";
-import { submitCalculatorLead } from "@/services/submitCalculatorLead";
 import { CalculatorWizardShell } from "../CalculatorWizardShell";
 import { ContactForm, type ContactFormValues } from "../ContactForm";
+import { LeadDeliveryNotice } from "../LeadDeliveryNotice";
 import { measureAndPost } from "../IframeResizeReporter";
 import { KpiCard } from "../KpiCard";
 import { InfoNotice, WarningNotice } from "../Notices";
@@ -127,7 +128,7 @@ export function SolarWizard({ service, onBackToOverview }: ServiceComponentProps
   const [step, setStep] = useState(0);
   const [showManualKwh, setShowManualKwh] = useState(false);
   const [showSmartInfo, setShowSmartInfo] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const delivery = useLeadDelivery();
   const [lead, setLead] = useState<ContactFormValues | null>(null);
 
   const refresh = () => requestAnimationFrame(measureAndPost);
@@ -747,22 +748,15 @@ export function SolarWizard({ service, onBackToOverview }: ServiceComponentProps
     <div className="space-y-4">
       <h3 className="font-display text-lg font-semibold text-foreground">Jouw gegevens</h3>
       <ContactForm
-        submitting={submitting}
-        onSubmit={async (values) => {
-          setSubmitting(true);
-          try {
-            await submitCalculatorLead({
-              serviceId: service.id,
-              contact: values,
-              result: { advice, financials },
-              answers: { ...state, resolvedKwh: resolved.kwh, source: resolved.source },
-            });
-
-            setLead(values);
-            goto(5);
-          } finally {
-            setSubmitting(false);
-          }
+        onSubmit={(values) => {
+          delivery.send({
+            serviceId: service.id,
+            contact: values,
+            result: { advice, financials },
+            answers: { ...state, resolvedKwh: resolved.kwh, source: resolved.source },
+          });
+          setLead(values);
+          goto(5);
         }}
       />
       <button
@@ -778,6 +772,7 @@ export function SolarWizard({ service, onBackToOverview }: ServiceComponentProps
   /* ---------------------------------------------------------------- stap 6 */
   const renderResult = () => (
     <ResultsShell
+      notice={<LeadDeliveryNotice delivery={delivery} />}
       price={{
         value: euro(financials.investment),
         hint: "Indicatieve installatieprijs inclusief btw.",
@@ -796,7 +791,7 @@ export function SolarWizard({ service, onBackToOverview }: ServiceComponentProps
           <InfoNotice>
             Hoe meer werkelijke verbruiksgegevens beschikbaar zijn, hoe nauwkeuriger de berekening.
             Nrgea controleert de gegevens tijdens de persoonlijke analyse.
-            {lead ? ` We nemen contact op met ${lead.firstName}.` : ""}
+            {lead && !delivery.failed ? ` We nemen contact op met ${lead.firstName}.` : ""}
           </InfoNotice>
         </div>
       }

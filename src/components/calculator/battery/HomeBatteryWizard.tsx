@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { BatteryCharging, Check, Sun, Zap } from "lucide-react";
 
 import type { ServiceComponentProps } from "@/config/calculatorServices";
+import { useLeadDelivery } from "@/hooks/useLeadDelivery";
 import { useWizardState } from "@/hooks/useWizardState";
 import {
   BATTERY_CONFIG,
@@ -28,9 +29,9 @@ import {
   type SmartPref,
 } from "@/lib/battery/battery";
 import type { ChangeTag } from "@/lib/solar/types";
-import { submitCalculatorLead } from "@/services/submitCalculatorLead";
 import { CalculatorWizardShell } from "../CalculatorWizardShell";
 import { ContactForm } from "../ContactForm";
+import { LeadDeliveryNotice } from "../LeadDeliveryNotice";
 import { measureAndPost } from "../IframeResizeReporter";
 import { KpiCard } from "../KpiCard";
 import { InfoNotice, WarningNotice } from "../Notices";
@@ -198,7 +199,7 @@ function Bars({ title, rows, unit = "" }: { title: string; rows: { label: string
 export function HomeBatteryWizard({ service, onBackToOverview }: ServiceComponentProps) {
   const { state, update, reset } = useWizardState<State>(service.id, INITIAL);
   const [step, setStep] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const delivery = useLeadDelivery();
 
   const refresh = () => requestAnimationFrame(measureAndPost);
   const set = (patch: Partial<State>) => {
@@ -826,21 +827,14 @@ export function HomeBatteryWizard({ service, onBackToOverview }: ServiceComponen
         text="Vul je gegevens in om de volledige indicatieve berekening te bekijken."
       />
       <ContactForm
-        submitting={submitting}
-        onSubmit={async (values) => {
-          setSubmitting(true);
-          try {
-            await submitCalculatorLead({
-              serviceId: service.id,
-              contact: values,
-              result: { capacity, savings: savingsText, accuracy, smartControl: smartOn },
-              answers: { ...state, resolvedKwh: resolved.kwh, pv, capacity, inverter },
-            });
-
-            goto(7);
-          } finally {
-            setSubmitting(false);
-          }
+        onSubmit={(values) => {
+          delivery.send({
+            serviceId: service.id,
+            contact: values,
+            result: { capacity, savings: savingsText, accuracy, smartControl: smartOn },
+            answers: { ...state, resolvedKwh: resolved.kwh, pv, capacity, inverter },
+          });
+          goto(7);
         }}
       />
       <button
@@ -861,6 +855,7 @@ export function HomeBatteryWizard({ service, onBackToOverview }: ServiceComponen
 
   const renderResult = () => (
     <ResultsShell
+      notice={<LeadDeliveryNotice delivery={delivery} />}
       title="Dit is jouw indicatieve thuisbatterijadvies"
       disclaimer="Deze simulatie is indicatief. De werkelijke capaciteit, compatibiliteit, besparing en prijs hangen af van het verbruiksprofiel, de zonnepanelenproductie, omvormer, elektrische aansluiting, energiecontract en technische situatie van de woning."
       summary={
