@@ -2,6 +2,7 @@ import { AirVent, Droplets, GitMerge, Leaf, ThermometerSun } from "lucide-react"
 import { useMemo, useState } from "react";
 
 import type { ServiceComponentProps } from "@/config/calculatorServices";
+import { useLeadDelivery } from "@/hooks/useLeadDelivery";
 import { useWizardState } from "@/hooks/useWizardState";
 import {
   calculatePremium,
@@ -11,9 +12,9 @@ import {
   type IncomeCategory,
   type PremiumProduct,
 } from "@/lib/premiumCalculations";
-import { submitCalculatorLead } from "@/services/submitCalculatorLead";
 import { CalculatorWizardShell } from "../CalculatorWizardShell";
 import { ContactForm, type ContactFormValues } from "../ContactForm";
+import { LeadDeliveryNotice } from "../LeadDeliveryNotice";
 import { measureAndPost } from "../IframeResizeReporter";
 import { InfoNotice } from "../Notices";
 import { RadioCards, type RadioCardOption } from "../RadioCards";
@@ -103,7 +104,7 @@ export function PremiumWizard({ service, onBackToOverview }: ServiceComponentPro
   const { state, update, reset } = useWizardState<PremiumAnswers>(service.id, INITIAL);
   const [phase, setPhase] = useState<PremiumPhase>("product");
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const delivery = useLeadDelivery();
   const [lead, setLead] = useState<ContactFormValues | null>(null);
 
   const eligible = state.dwellingEligible === "yes";
@@ -371,22 +372,15 @@ export function PremiumWizard({ service, onBackToOverview }: ServiceComponentPro
             </p>
           </div>
           <ContactForm
-            submitting={submitting}
-            onSubmit={async (values) => {
-              setSubmitting(true);
-              try {
-                await submitCalculatorLead({
-                  serviceId: service.id,
-                  contact: values,
-                  result: calculation,
-                  answers: state,
-                });
-
-                setLead(values);
-                goTo("result");
-              } finally {
-                setSubmitting(false);
-              }
+            onSubmit={(values) => {
+              delivery.send({
+                serviceId: service.id,
+                contact: values,
+                result: calculation,
+                answers: state,
+              });
+              setLead(values);
+              goTo("result");
             }}
           />
           <button
@@ -401,6 +395,7 @@ export function PremiumWizard({ service, onBackToOverview }: ServiceComponentPro
 
       {phase === "result" ? (
         <ResultsShell
+          notice={<LeadDeliveryNotice delivery={delivery} />}
           title="Jouw premieberekening"
           price={{
             label: "Geschatte Mijn VerbouwPremie",

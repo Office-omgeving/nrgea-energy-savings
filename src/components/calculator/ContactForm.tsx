@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 
 import {
   citiesForPostalCode,
@@ -75,17 +75,11 @@ function Field({
 
 export function ContactForm({
   onSubmit,
-  submitting,
 }: {
-  onSubmit: (values: ContactFormValues) => void | Promise<void>;
-  submitting?: boolean;
+  onSubmit: (values: ContactFormValues) => void;
 }) {
   const [values, setValues] = useState<ContactFormValues>(EMPTY);
   const [errors, setErrors] = useState<ContactErrors>({});
-
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
-  const sending = useRef(false);
-  const [pending, setPending] = useState(false);
 
   const set = (key: keyof ContactFormValues, value: string | boolean) =>
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -93,25 +87,12 @@ export function ContactForm({
   return (
     <form
       noValidate
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
-        if (sending.current || submitting) return;
         const next = validateContact(values);
         setErrors(next);
-        setSubmissionError(null);
         if (Object.keys(next).length > 0) return;
-        sending.current = true;
-        setPending(true);
-        try {
-          await onSubmit(normalizeContact(values));
-        } catch {
-          setSubmissionError(
-            "Je berekening is nog niet bevestigd. Je gegevens blijven staan. Probeer opnieuw.",
-          );
-        } finally {
-          sending.current = false;
-          setPending(false);
-        }
+        onSubmit(normalizeContact(values));
       }}
       className="space-y-4"
     >
@@ -207,17 +188,11 @@ export function ContactForm({
         ) : null}
       </div>
 
-      {submissionError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {submissionError}
-        </p>
-      ) : null}
       <button
         type="submit"
-        disabled={submitting || pending}
-        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-auto"
+        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
       >
-        {submitting || pending ? "Even geduld…" : "Bekijk mijn resultaat"}
+        Bekijk mijn resultaat
       </button>
     </form>
   );

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 
 import type { ServiceComponentProps } from "@/config/calculatorServices";
+import { useLeadDelivery } from "@/hooks/useLeadDelivery";
 import { useWizardState } from "@/hooks/useWizardState";
-import { submitCalculatorLead } from "@/services/submitCalculatorLead";
 import { CalculatorWizardShell } from "../CalculatorWizardShell";
 import { ContactForm, type ContactFormValues } from "../ContactForm";
+import { LeadDeliveryNotice } from "../LeadDeliveryNotice";
 import { measureAndPost } from "../IframeResizeReporter";
 import { InfoNotice } from "../Notices";
 import { NumberField } from "../NumberField";
@@ -105,7 +106,7 @@ export function CalculatedServiceWizard({
 }: ServiceComponentProps & { config: CalculatedServiceConfig }) {
   const { state, update, reset } = useWizardState<WizardAnswers>(service.id, config.initial);
   const [step, setStep] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const delivery = useLeadDelivery();
   const [lead, setLead] = useState<ContactFormValues | null>(null);
   const [questionErrors, setQuestionErrors] = useState<Record<string, string>>({});
 
@@ -267,21 +268,15 @@ export function CalculatedServiceWizard({
       {!config.skipContact && step === contactStep ? (
         <div className="space-y-4">
           <ContactForm
-            submitting={submitting}
-            onSubmit={async (values) => {
-              setSubmitting(true);
-              try {
-                await submitCalculatorLead({
-                  serviceId: service.id,
-                  contact: values,
-                  result: estimate,
-                  answers: state,
-                });
-                setLead(values);
-                goto(resultStep);
-              } finally {
-                setSubmitting(false);
-              }
+            onSubmit={(values) => {
+              delivery.send({
+                serviceId: service.id,
+                contact: values,
+                result: estimate,
+                answers: state,
+              });
+              setLead(values);
+              goto(resultStep);
             }}
           />
           <button
@@ -296,6 +291,7 @@ export function CalculatedServiceWizard({
 
       {step === resultStep ? (
         <ResultsShell
+          notice={<LeadDeliveryNotice delivery={delivery} />}
           variant={config.resultVariant ?? "default"}
           price={estimate.price}
           scenario={
@@ -307,7 +303,7 @@ export function CalculatedServiceWizard({
           summary={
             <InfoNotice>
               <span className="whitespace-pre-line">{estimate.summary}</span>
-              {lead ? (
+              {lead && !delivery.failed ? (
                 <span className={estimate.summary.includes("\n") ? "mt-3 block" : undefined}>
                   {estimate.summary.includes("\n") ? "" : " "}We nemen contact op met{" "}
                   {lead.firstName} om dit resultaat te verfijnen.

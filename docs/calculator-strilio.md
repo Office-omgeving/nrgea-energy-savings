@@ -30,3 +30,11 @@ opgegeven indicatie, geen bindende offerte of gecontroleerde verkoopprijs.
 
 De gevelisolatieconfig sloeg als enige de contactstap over. Die uitzondering is
 verwijderd zodat ook deze afgeronde berekening aan een klant kan worden gekoppeld.
+
+## Sinds 31 december: resultaat wacht niet meer op Strilio
+
+Het resultaat stond pas op het scherm nadat Strilio de aanvraag bevestigd had (5 tot 10 seconden).
+Viel de verbinding intussen weg, dan was de aanvraag wel bewaard, maar zag de bezoeker enkel een
+foutmelding. Nu verschijnt de berekening meteen en vertrekt de aanvraag op de achtergrond, met vijf
+pogingen en telkens dezelfde referentie. Mislukken ze allemaal, dan staat dat boven het resultaat
+met een knop "Opnieuw versturen". Zo blijft de regel "storing toont geen schijnsucces" gelden.

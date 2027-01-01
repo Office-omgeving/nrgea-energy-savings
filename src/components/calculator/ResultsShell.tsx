@@ -4,6 +4,7 @@ import { ScenarioOverview, type ScenarioItem } from "./ScenarioOverview";
 /** Gedeelde resultaatshell: elke dienstflow vult de secties die relevant zijn. */
 export function ResultsShell({
   title = "Jouw resultaat",
+  notice,
   variant = "default",
   price,
   scenario,
@@ -18,6 +19,7 @@ export function ResultsShell({
   onBackToOverview,
 }: {
   title?: string;
+  notice?: ReactNode;
   variant?: "default" | "facade";
   price?: { value: string; label?: string; hint?: string };
   scenario?: ScenarioItem[] | undefined;
@@ -36,6 +38,7 @@ export function ResultsShell({
   if (isFacade) {
     return (
       <div className="space-y-6 sm:space-y-7">
+        {notice}
         <div>
           <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {title}
@@ -130,6 +133,7 @@ export function ResultsShell({
 
   return (
     <div className="space-y-5">
+      {notice}
       <h2 className="font-display text-2xl font-medium tracking-tight text-foreground">{title}</h2>
 
       {price ? (
